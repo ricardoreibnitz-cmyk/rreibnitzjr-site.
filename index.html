@@ -749,7 +749,7 @@ footer{ border-top:1px solid var(--line); padding:34px 0; }
 </div>
 <div class="contact-links">
 <a href="https://www.linkedin.com/in/ricardoreibnitzjr/" target="_blank" rel="noopener" data-cta="linkedin">LinkedIn</a>
-<a href="https://calendar.app.google/5oVz6GfqpHytJW287" target="_blank" rel="noopener" data-cta="agendamento">Agendar conversa</a>
+<a href="#lead-form" data-cta="agendamento">Agendar conversa</a>
 </div>
 
 <div class="lead-form-wrap">
@@ -786,6 +786,62 @@ footer{ border-top:1px solid var(--line); padding:34px 0; }
 <div class="lead-field">
 <label for="lead-fundador">O fundador ainda participa das vendas mais importantes?</label>
 <select id="lead-fundador" name="fundador_vendas" required>
+<option value="">Selecione</option>
+<option value="Sim">Sim</option>
+<option value="Não">Não</option>
+</select>
+</div>
+<div class="lead-field full">
+<label for="lead-diag1">O fundador ainda precisa participar das principais negociações para que elas avancem?</label>
+<select id="lead-diag1" name="diag1" required>
+<option value="">Selecione</option>
+<option value="Sim">Sim</option>
+<option value="Não">Não</option>
+</select>
+</div>
+<div class="lead-field full">
+<label for="lead-diag2">As previsões comerciais são sustentadas por dados ou por opinião, confiança e esperança?</label>
+<select id="lead-diag2" name="diag2" required>
+<option value="">Selecione</option>
+<option value="Por dados">Por dados</option>
+<option value="Por opinião, confiança e esperança">Por opinião, confiança e esperança</option>
+</select>
+</div>
+<div class="lead-field full">
+<label for="lead-diag3">Existe um método comercial compartilhado, ou cada vendedor trabalha de uma maneira diferente?</label>
+<select id="lead-diag3" name="diag3" required>
+<option value="">Selecione</option>
+<option value="Existe um método comercial compartilhado">Existe um método comercial compartilhado</option>
+<option value="Cada vendedor trabalha de uma maneira diferente">Cada vendedor trabalha de uma maneira diferente</option>
+</select>
+</div>
+<div class="lead-field full">
+<label for="lead-diag4">O CRM, sistema de Gestão do Relacionamento com Clientes, orienta decisões ou serve apenas como cadastro de oportunidades?</label>
+<select id="lead-diag4" name="diag4" required>
+<option value="">Selecione</option>
+<option value="Orienta decisões">Orienta decisões</option>
+<option value="Serve apenas como cadastro de oportunidades">Serve apenas como cadastro de oportunidades</option>
+</select>
+</div>
+<div class="lead-field full">
+<label for="lead-diag5">Quando uma pessoa importante se ausenta, as oportunidades continuam avançando?</label>
+<select id="lead-diag5" name="diag5" required>
+<option value="">Selecione</option>
+<option value="Sim">Sim</option>
+<option value="Não">Não</option>
+</select>
+</div>
+<div class="lead-field full">
+<label for="lead-diag6">Os canais conseguem vender com autonomia, ou dependem constantemente da equipe interna?</label>
+<select id="lead-diag6" name="diag6" required>
+<option value="">Selecione</option>
+<option value="Vendem com autonomia">Vendem com autonomia</option>
+<option value="Dependem constantemente da equipe interna">Dependem constantemente da equipe interna</option>
+</select>
+</div>
+<div class="lead-field full">
+<label for="lead-diag7">Quando uma oportunidade é perdida, a empresa consegue identificar objetivamente o motivo?</label>
+<select id="lead-diag7" name="diag7" required>
 <option value="">Selecione</option>
 <option value="Sim">Sim</option>
 <option value="Não">Não</option>
@@ -842,6 +898,7 @@ console.log('cta_click', el.dataset.cta);
 // Google Sheet (see project notes). Replace LEAD_FORM_ENDPOINT once the
 // Apps Script deployment URL is available.
 var LEAD_FORM_ENDPOINT = "https://script.google.com/macros/s/AKfycbzS60hguLnUboUvOsLzNAOFGLScl5jeBUBsg2PWzIHWgHJzzH-VzxbIsoR662t1HGUp/exec";
+var LEAD_EMAIL_ENDPOINT = "https://formsubmit.co/ajax/ricardoreibnitz@gmail.com";
 var leadForm = document.getElementById('lead-form');
 if (leadForm) {
 leadForm.addEventListener('submit', function(e){
@@ -862,21 +919,51 @@ fundador_vendas: leadForm.fundador_vendas.value,
 mensagem: leadForm.mensagem.value,
 origem: 'Formulário do site'
 };
-fetch(LEAD_FORM_ENDPOINT, {
+var diagLabels = {};
+for (var i = 1; i <= 7; i++) {
+var f = leadForm['diag' + i];
+diagLabels['diag' + i] = f ? f.value : '';
+}
+var emailData = {
+_subject: 'Diagnóstico do site: ' + data.nome + ' (' + data.empresa + ')',
+_template: 'table',
+_captcha: 'false',
+'Nome': data.nome,
+'email': data.email,
+'WhatsApp': data.whatsapp,
+'Empresa': data.empresa,
+'Empresa já tem produto e clientes': data.produto_clientes,
+'Fundador ainda participa das vendas mais importantes': data.fundador_vendas
+};
+for (var j = 1; j <= 7; j++) {
+var lab = document.querySelector('label[for="lead-diag' + j + '"]');
+emailData[j + '. ' + (lab ? lab.textContent : 'Pergunta ' + j)] = diagLabels['diag' + j];
+}
+emailData['Mensagem'] = data.mensagem;
+emailData['Origem'] = data.origem;
+var sendEmail = fetch(LEAD_EMAIL_ENDPOINT, {
+method: 'POST',
+headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+body: JSON.stringify(emailData)
+}).then(function(r){ return r.json(); }).then(function(res){
+return !!(res && (res.success === true || res.success === 'true'));
+}).catch(function(){ return false; });
+var sendSheet = fetch(LEAD_FORM_ENDPOINT, {
 method: 'POST',
 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
 body: JSON.stringify(data)
 }).then(function(r){ return r.json(); }).then(function(res){
-if (res && res.status === 'ok') {
+return !!(res && res.status === 'ok');
+}).catch(function(){ return false; });
+Promise.all([sendEmail, sendSheet]).then(function(results){
+if (results[0] || results[1]) {
 status.textContent = 'Recebido. Retorno em breve.';
 leadForm.reset();
 if (window.plausible) { window.plausible('lead_form_submit'); }
-console.log('lead_form_submit');
+console.log('lead_form_submit', { email: results[0], planilha: results[1] });
 } else {
 status.textContent = 'Não foi possível enviar agora. Tente pelo WhatsApp.';
 }
-}).catch(function(){
-status.textContent = 'Não foi possível enviar agora. Tente pelo WhatsApp.';
 });
 });
 }
